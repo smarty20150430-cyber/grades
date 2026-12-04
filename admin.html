@@ -263,6 +263,7 @@ td.need{font-weight:800;font-size:18px;white-space:nowrap}td.tz{color:var(--mute
 <p class="sumline" id="sumline" hidden></p>
 <p class="hint how">각 과목의 <b>상세</b>를 누르면 자세한 설명이 나와요.</p>
 <div class="acc" id="list"></div>
+<p class="tip" id="tip" hidden></p>
 <div class="detail" id="detail" hidden>
 <div class="goal" id="goal"></div>
 <div class="now">
@@ -286,7 +287,7 @@ td.need{font-weight:800;font-size:18px;white-space:nowrap}td.tz{color:var(--mute
 <p class="hint" id="simTxt"></p>
 </div>
 </div>
-<details class="help car" id="car"><summary>진학 참고: 계열별 평균 등급과 강점 과목</summary>
+<details class="help car" id="car"><summary>진로·공부 추천: 어떤 과목을 더 해 볼까?</summary>
 <div id="carBody"></div>
 </details>
 <details class="help"><summary>이 숫자들은 어떻게 읽나요?</summary>
@@ -350,24 +351,36 @@ const nm=o.k.replace('통합사회','사회').replace('통합과학','과학');
 return'<span class="c-s">'+esc(nm)+'</span><span class="c-g"><span class="chip c'+g+'">'+g+'</span></span><span class="c-x">'+f1(o.x)+'</span><span class="c-p">'+ct+'</span><span class="c-t">'+tg+'</span><span class="det" aria-hidden="true">상세</span>'}
 function renderCareer(){
 const ordK=k=>{const t=['국어','영어','수학','사회','과학'];for(let i=0;i<5;i++)if(k.includes(t[i])&&!k.includes('한국사')&&!k.includes('실험'))return i;return 9};
+const nmK=k=>k.replace('통합사회','사회').replace('통합과학','과학');
 const by={};me.s.forEach(o=>{const i=ordK(o.k);if(i<9&&!by[i])by[i]=o});
 const avg=ids=>{const L=ids.map(i=>by[i]).filter(Boolean);return L.length===ids.length?L.reduce((a,o)=>a+o.g,0)/L.length:null};
 const after=o=>{if(o.g===1)return 1;const u=M(o).need(o.g-2);return u<=D.max?o.g-1:o.g};
 const avgA=ids=>{const L=ids.map(i=>by[i]).filter(Boolean);return L.length===ids.length?L.reduce((a,o)=>a+after(o),0)/L.length:null};
 const sets=[['인문·사회','국영수사',[0,1,2,3]],['자연·공학','국영수과',[0,1,2,4]],['주요 5과목','국영수사과',[0,1,2,3,4]]];
 const cards=sets.map(([n,sub,ids])=>{const v=avg(ids),w=avgA(ids);return v==null?'':'<div><span>'+n+'<br>('+sub+')</span><b>'+v.toFixed(1)+'</b><em>'+(w<v-0.01?'모두 한 등급↑ 시 '+w.toFixed(1):'&nbsp;')+'</em></div>'}).join('');
-const zs=me.s.map(o=>({k:o.k.replace('통합사회','사회').replace('통합과학','과학'),i:ordK(o.k),z:o.t!=null?(o.t-50)/10:o.z}));
+const zs=me.s.map(o=>({o,k:nmK(o.k),i:ordK(o.k),z:o.t!=null?(o.t-50)/10:o.z}));
 const zm=ids=>{const L=zs.filter(x=>ids.includes(x.i));return L.length?L.reduce((a,x)=>a+x.z,0)/L.length:null};
-const hum=zm([0,1,3]),sci=zm([2,4]);
-let lean='';if(hum!=null&&sci!=null){const d=hum-sci;
-lean=d>0.3?'국어·영어·사회 성적이 수학·과학보다 상대적으로 높아요. <b>인문·사회 계열</b> 쪽에 강점이 있어요.':d<-0.3?'수학·과학 성적이 국어·영어·사회보다 상대적으로 높아요. <b>자연·공학 계열</b> 쪽에 강점이 있어요.':'과목별 성적이 비교적 <b>고른 편</b>이에요. 관심 있는 진로를 기준으로 계열을 정해도 좋아요.'}
-const srt=[...zs].sort((a,b)=>b.z-a.z);
+const hum=zm([0,1,3]),sci=zm([2,4]),d=hum!=null&&sci!=null?hum-sci:0;
+const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b};
+const zAll=zs.reduce((a,x)=>a+x.z,0)/zs.length;const goods=ids=>zs.filter(x=>ids.includes(x.i)&&x.z>=zAll).sort((a,b)=>b.z-a.z).map(x=>x.k);
+const srt=[...zs].sort((a,b)=>b.z-a.z),strong=srt[0],weak=[...srt].reverse().find(x=>x.i<9)||srt[srt.length-1];
+// quick wins: smallest raise needed among achievable
+const wins=me.s.filter(o=>o.g>1).map(o=>{const u=M(o).need(o.g-2);return u<=D.max?{o,k:nmK(o.k),d:Math.max(0,Math.ceil(u))-Math.round(o.x),g:o.g-1}:null}).filter(Boolean).sort((a,b)=>a.d-b.d);
+const adv=[];
+if(wins.length){const w=wins.slice(0,2);adv.push('<span class="t">먼저 챙길 과목</span>'+w.map(x=>'<b>'+esc(x.k)+'</b>(1차보다 '+sg(x.d)+'점 → '+x.g+'등급)').join(', ')+'. 적은 점수로 등급을 올릴 수 있는 과목부터 2차 준비를 시작해 보세요.')}
+if(hum!=null&&sci!=null){
+if(d>0.3)adv.push('<span class="t">진로 방향</span>'+(goods([0,1,3]).join('·')||'국어·영어·사회')+'에 강점이 있어요. <b>인문·사회 계열</b>(어문·경영·사회과학·교육 등)을 생각한다면 이 과목들의 등급을 지키면서, 상대적으로 약한 <b>수학</b>을 한 등급 올려 두면 선택할 수 있는 학과가 넓어져요.');
+else if(d<-0.3)adv.push('<span class="t">진로 방향</span>'+(goods([2,4]).join('·')||'수학·과학')+'에 강점이 있어요. <b>자연·공학 계열</b>(공학·자연과학·의약·IT 등)을 생각한다면 수학·과학을 더 다지고, 대부분의 대학이 함께 보는 <b>국어·영어</b>도 놓치지 마세요.');
+else adv.push('<span class="t">진로 방향</span>과목별 성적이 고른 편이에요. 관심 있는 진로를 먼저 정하고 그 계열의 핵심 과목(인문·사회: 국어·사회, 자연·공학: 수학·과학)에 조금 더 집중해 보세요.')}
+if(weak&&strong&&weak!==strong)adv.push('<span class="t">더 열심히 해 볼 과목</span><b>'+esc(weak.k)+'</b>'+jo(weak.k,'이','가')+' 지금 가장 보완이 필요한 과목이에요. 개념 정리와 1차에서 틀린 문제 다시 풀기부터 시작해 보세요. 가장 강한 과목은 <b>'+esc(strong.k)+'</b>! 자신감을 갖고 계속 지켜 나가요.');
 const bars=srt.map(x=>{const w=Math.max(4,Math.min(100,(x.z+2.5)/5*100));return'<div class="br"><span>'+esc(x.k)+'</span><i><u style="width:'+w+'%"></u></i><span>'+(50+10*x.z).toFixed(0)+'</span></div>'}).join('');
-const weak=srt.filter(x=>x.i<9).slice(-1)[0],strong=srt[0];
-$('carBody').innerHTML=(cards?'<p style="margin-top:0">계열별로 대학이 많이 보는 과목들의 <b>평균 등급</b>이에요(1차 지필 기준 추정).</p><div class="cg">'+cards+'</div>':'')+
-(lean?'<p>'+lean+'</p>':'')+'<p style="margin-bottom:2px">과목별 표준점수 (학년 평균 50)</p><div class="bars">'+bars+'</div>'+
-(strong&&weak&&strong!==weak?'<p>가장 강한 과목은 <b>'+esc(strong.k)+'</b>, 상대적으로 보완이 필요한 과목은 <b>'+esc(weak.k)+'</b>이에요. 희망 계열의 핵심 과목부터 2차 목표를 세워 보세요.</p>':'')+
-'<p class="note">참고용 추정이에요. 학점(단위 수)과 수행평가는 반영하지 않았고, 대학·전형마다 반영 과목과 방법이 달라요. 진로는 담임·진로 선생님과 꼭 함께 상의하세요.</p>'}
+$('carBody').innerHTML='<ul class="adv">'+adv.map(a=>'<li>'+a+'</li>').join('')+'</ul>'+
+(cards?'<p style="margin-bottom:2px">계열별 평균 등급 (1차 지필 기준 추정)</p><div class="cg">'+cards+'</div>':'')+
+'<p style="margin-bottom:2px">과목별 표준점수 (학년 평균 50)</p><div class="bars">'+bars+'</div>'+
+'<p class="note">참고용 추정이에요. 학점(단위 수)과 수행평가는 반영하지 않았고, 대학·전형마다 반영 과목과 방법이 달라요. 진로는 담임·진로 선생님과 꼭 함께 상의하세요.</p>';
+const tip=$('tip');
+if(wins.length){const w=wins[0];tip.innerHTML='추천: <b>'+esc(w.k)+'</b>부터 챙겨 보세요! 2차에서 1차보다 <b>'+sg(w.d)+'점</b>이면 '+w.g+'등급이 될 수 있어요. 아래 <b>진로·공부 추천</b>에서 더 볼 수 있어요.';tip.hidden=false}
+else{tip.innerHTML='모든 과목에서 지금 등급을 지키는 게 목표예요. 아래 <b>진로·공부 추천</b>도 확인해 보세요.';tip.hidden=false}}
 function showAll(){
 $('login').hidden=true;$('res').hidden=false;$('hdr').hidden=true;
 $('ttl2').textContent=D.title;
@@ -401,7 +414,7 @@ const box=(a,b,c)=>'<div class="g3">'+a.map((t,i)=>'<div><span>'+t+'</span><b'+(
 if(g>1){const u=m.need(g-2),cut=m.raw?S.c1[g-2]:null;
 if(u<=D.max){const nd=Math.max(0,Math.ceil(u)),d=nd-Math.round(o.x);
 gl.innerHTML='<div class="lab">'+esc(o.k)+' '+(g-1)+'등급으로 올라가려면</div>'+box(['2차 목표','1차보다','1차 '+(g-1)+'등급컷'],[nd+'점 이상',sg(d)+'점',cut!=null?'약 '+Math.round(cut)+'점':'–'],
-(cut!=null?'1차 시험의 '+(g-1)+'등급컷은 약 <b>'+f1(cut)+'점</b>이었고, 나는 '+f1(o.x)+'점이라 <b>'+f1(Math.max(0,cut-o.x))+'점</b> 차이가 났어요. ':'')+'2차에서 <b>'+nd+'점 이상</b> 받으면 두 시험을 합친 점수로 '+(g-1)+'등급에 들 수 있어요. 충분히 해볼 만한 목표예요!')}
+(cut!=null?'1차 시험의 '+(g-1)+'등급컷은 약 <b>'+f1(cut)+'점</b>이었고, 나는 '+f1(o.x)+'점이라 <b>'+f1(Math.max(0,cut-o.x))+'점</b> 차이가 났어요. ':'')+'2차에서 <b>'+nd+'점 이상</b> 받으면 두 시험을 합친 점수로 '+(g-1)+'등급에 들 수 있어요. '+(d<=5?'조금만 더 하면 돼요! 1차에서 틀린 문제 유형만 다시 다져도 충분히 가능해요.':d<=15?'충분히 해볼 만한 목표예요. 2차 범위를 미리 나눠 꾸준히 준비해 보세요.':'쉽지 않은 목표지만, 기본 개념부터 차근차근 다지면 점수를 크게 올릴 수 있어요.'))}
 else{const kp=g<5?Math.max(0,Math.ceil(m.need(g-1))):null;gl.className='goal hard';
 gl.innerHTML='<div class="lab">'+esc(o.k)+' '+g+'등급 지키기</div>'+box(['2차 목표','1차 '+(g-1)+'등급컷','지금 등급'],[kp!=null&&kp<=D.max?kp+'점 이상':'–',cut!=null?'약 '+Math.round(cut)+'점':'–',g+'등급'],(cut!=null?'2차에서 만점('+D.max+'점)을 받아도 1·2차를 합친 점수가 '+f1(A*o.x+B*D.max)+'점이라, '+(g-1)+'등급에 필요한 '+f1(A*cut+B*m.c2[g-2])+'점에 <b>'+f1((A*cut+B*m.c2[g-2])-(A*o.x+B*D.max))+'점</b> 모자라요. ':'2차 시험만으로 한 등급 올리기는 어려워요. ')+(kp!=null&&kp<=D.max?'대신 2차에서 <b>'+kp+'점 이상</b> 받으면 지금 '+g+'등급을 지킬 수 있어요. ':'')+'수행평가 점수에 따라 결과가 달라질 수 있어요.')}}
 else{const kp=Math.max(0,Math.ceil(m.need(0))),d=kp-Math.round(o.x),c=m.raw?S.c1[0]:null;
@@ -507,6 +520,13 @@ button,input{touch-action:manipulation}
 .car .br i{display:block;height:10px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
 .car .br i u{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:99px}
 .car .note{font-size:12px;color:var(--mute)}
+</style><style>
+.tip{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--sel);font-size:14px;line-height:1.55}
+.tip b{color:var(--blue)}
+.car .adv{margin:4px 0 10px;padding:0;list-style:none;display:grid;gap:8px}
+.car .adv li{background:var(--paper);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.6}
+.car .adv li b{color:var(--blue)}
+.car .adv li .t{display:block;font-size:12px;font-weight:800;color:var(--mute);margin-bottom:2px}
 </style></template>
 
 <script>
