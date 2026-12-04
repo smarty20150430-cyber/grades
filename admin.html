@@ -127,8 +127,8 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 
 <section class="box" id="subjBox" hidden>
 <h2>과목별 설정</h2>
-<p class="hint">평균·표준편차는 올린 성적에서 자동 계산합니다(* 표시는 표준점수로 추정한 <b>학년 전체</b> 값). 2차 지필은 <b>1차와 같은 난이도</b>(같은 평균·표준편차)라고 가정해 계산합니다.</p>
-<div class="tablebox" style="max-height:none"><table class="st"><thead><tr><th class="l">과목</th><th>인원</th><th>1차 평균</th><th>표준편차</th></tr></thead><tbody id="stb"></tbody></table></div>
+<p class="hint">평균·표준편차는 올린 성적에서 자동 계산합니다(* 표시는 표준점수로 추정한 <b>학년 전체</b> 값). 2차 지필은 <b>1차와 같은 난이도</b>(같은 평균·표준편차)라고 가정해 계산합니다. 학교에서 받은 <b>실제 1차 등급컷</b>이 있으면 ‘실제 등급컷’ 칸에 1·2·3·4등급컷을 쉼표로 넣으세요. 추정 대신 그 값으로 등급과 목표 점수를 계산합니다.</p>
+<div class="tablebox" style="max-height:none"><table class="st"><thead><tr><th class="l">과목</th><th>인원</th><th>1차 평균</th><th>표준편차</th><th class="l">실제 등급컷 (선택)</th></tr></thead><tbody id="stb"></tbody></table></div>
 </section>
 </div>
 
@@ -321,7 +321,7 @@ $('seg').innerHTML=[10,24,32,24,10].map((w,i)=>'<div style="width:'+w+'%;backgro
 const salt=unb(D.salt),W=D.w1+D.w2,A=D.w1/W,B=D.w2/W,CUMS=[.1,.34,.66,.9,1];
 const M=o=>{const S=D.subs[o.k];const sT=Math.sqrt((A*S.s1)**2+(B*S.s2)**2+2*D.rho*A*B*S.s1*S.s2);
 const raw=(D.meth==='raw'||D.meth==='std')&&S.c1,c2=raw?S.c1.map(c=>S.m2+(c-S.m1)*S.s2/S.s1):null;
-return{S,sT,raw,c2,need:k=>raw?c2[k]+(D.w1/D.w2)*(S.c1[k]-o.x):S.m2+S.s2*(sT*Pinv(1-S.cuts[k]/S.N)-A*S.s1*o.z)/(B*S.s2),T2:x=>Math.ceil(50+10*(x-S.m2)/S.s2),gOf:r=>{for(let k=0;k<5;k++)if(r<=S.cuts[k])return k+1;return 5}}};
+return{S,sT,raw,c2,need:k=>raw?Math.max(c2[k],c2[k]+(D.w1/D.w2)*(S.c1[k]-o.x)):S.m2+S.s2*(sT*Pinv(1-S.cuts[k]/S.N)-A*S.s1*o.z)/(B*S.s2),T2:x=>Math.ceil(50+10*(x-S.m2)/S.s2),gOf:r=>{for(let k=0;k<5;k++)if(r<=S.cuts[k])return k+1;return 5}}};
 let me=null,cur=0,fails=0;
 $('login').addEventListener('submit',async ev=>{ev.preventDefault();
 const sid=$('sid').value.trim(),kid=sid.replace(/\s/g,'');let code=$('code').value.replace(/\s/g,'');if(/^\d{1,5}$/.test(code))code=code.padStart(6,'0');$('lerr').textContent='';
@@ -413,12 +413,12 @@ const gl=$('goal');gl.className='goal';
 const box=(a,b,c)=>'<div class="g3">'+a.map((t,i)=>'<div><span>'+t+'</span><b'+(i===1?' class="bl"':'')+'>'+b[i]+'</b></div>').join('')+'</div>'+(c?'<div class="gs">'+c+'</div>':'');
 if(g>1){const u=m.need(g-2),cut=m.raw?S.c1[g-2]:null;
 if(u<=D.max){const nd=Math.max(0,Math.ceil(u)),d=nd-Math.round(o.x);
-gl.innerHTML='<div class="lab">'+esc(o.k)+' '+(g-1)+'등급으로 올라가려면</div>'+box(['2차 목표','1차보다','1차 '+(g-1)+'등급컷'],[nd+'점 이상',sg(d)+'점',cut!=null?'약 '+Math.round(cut)+'점':'–'],
-(cut!=null?'1차 시험의 '+(g-1)+'등급컷은 약 <b>'+f1(cut)+'점</b>이었고, 나는 '+f1(o.x)+'점이라 <b>'+f1(Math.max(0,cut-o.x))+'점</b> 차이가 났어요. ':'')+'2차에서 <b>'+nd+'점 이상</b> 받으면 두 시험을 합친 점수로 '+(g-1)+'등급에 들 수 있어요. '+(d<=5?'조금만 더 하면 돼요! 1차에서 틀린 문제 유형만 다시 다져도 충분히 가능해요.':d<=15?'충분히 해볼 만한 목표예요. 2차 범위를 미리 나눠 꾸준히 준비해 보세요.':'쉽지 않은 목표지만, 기본 개념부터 차근차근 다지면 점수를 크게 올릴 수 있어요.'))}
+gl.innerHTML='<div class="lab">'+esc(o.k)+' '+(g-1)+'등급으로 올라가려면</div>'+box(['2차 목표','1차보다','1차 '+(g-1)+'등급컷'],[nd+'점 이상',sg(d)+'점',cut!=null?(S.off?'':'약 ')+Math.round(cut)+'점':'–'],
+(cut!=null?'1차 시험의 '+(g-1)+'등급컷은 '+(S.off?'':'약 ')+'<b>'+f1(cut)+'점</b>이었고, 나는 '+f1(o.x)+'점이라 <b>'+f1(Math.max(0,cut-o.x))+'점</b> 차이가 났어요. ':'')+'2차에서 <b>'+nd+'점 이상</b> 받으면 두 시험을 합친 점수로 '+(g-1)+'등급에 들 수 있어요. '+(d<=5?'조금만 더 하면 돼요! 1차에서 틀린 문제 유형만 다시 다져도 충분히 가능해요.':d<=15?'충분히 해볼 만한 목표예요. 2차 범위를 미리 나눠 꾸준히 준비해 보세요.':'쉽지 않은 목표지만, 기본 개념부터 차근차근 다지면 점수를 크게 올릴 수 있어요.'))}
 else{const kp=g<5?Math.max(0,Math.ceil(m.need(g-1))):null;gl.className='goal hard';
-gl.innerHTML='<div class="lab">'+esc(o.k)+' '+g+'등급 지키기</div>'+box(['2차 목표','1차 '+(g-1)+'등급컷','지금 등급'],[kp!=null&&kp<=D.max?kp+'점 이상':'–',cut!=null?'약 '+Math.round(cut)+'점':'–',g+'등급'],(cut!=null?'2차에서 만점('+D.max+'점)을 받아도 1·2차를 합친 점수가 '+f1(A*o.x+B*D.max)+'점이라, '+(g-1)+'등급에 필요한 '+f1(A*cut+B*m.c2[g-2])+'점에 <b>'+f1((A*cut+B*m.c2[g-2])-(A*o.x+B*D.max))+'점</b> 모자라요. ':'2차 시험만으로 한 등급 올리기는 어려워요. ')+(kp!=null&&kp<=D.max?'대신 2차에서 <b>'+kp+'점 이상</b> 받으면 지금 '+g+'등급을 지킬 수 있어요. ':'')+'수행평가 점수에 따라 결과가 달라질 수 있어요.')}}
+gl.innerHTML='<div class="lab">'+esc(o.k)+' '+g+'등급 지키기</div>'+box(['2차 목표','1차 '+(g-1)+'등급컷','지금 등급'],[kp!=null&&kp<=D.max?kp+'점 이상':'–',cut!=null?(S.off?'':'약 ')+Math.round(cut)+'점':'–',g+'등급'],(cut!=null?'2차에서 만점('+D.max+'점)을 받아도 1·2차를 합친 점수가 '+f1(A*o.x+B*D.max)+'점이라, '+(g-1)+'등급에 필요한 '+f1(A*cut+B*m.c2[g-2])+'점에 <b>'+f1((A*cut+B*m.c2[g-2])-(A*o.x+B*D.max))+'점</b> 모자라요. ':'2차 시험만으로 한 등급 올리기는 어려워요. ')+(kp!=null&&kp<=D.max?'대신 2차에서 <b>'+kp+'점 이상</b> 받으면 지금 '+g+'등급을 지킬 수 있어요. ':'')+'수행평가 점수에 따라 결과가 달라질 수 있어요.')}}
 else{const kp=Math.max(0,Math.ceil(m.need(0))),d=kp-Math.round(o.x),c=m.raw?S.c1[0]:null;
-gl.innerHTML='<div class="lab">'+esc(o.k)+' 1등급 지키기</div>'+box(['2차 목표','1차보다','1차 1등급컷'],[kp>D.max?'만점':kp+'점 이상',kp>D.max?'–':sg(d)+'점',c!=null?'약 '+Math.round(c)+'점':'–'],'지금 1등급이에요. 2차에서 <b>'+(kp>D.max?'만점':kp+'점 이상')+'</b> 받으면 1등급을 지킬 수 있어요.')}
+gl.innerHTML='<div class="lab">'+esc(o.k)+' 1등급 지키기</div>'+box(['2차 목표','1차보다','1차 1등급컷'],[kp>D.max?'만점':kp+'점 이상',kp>D.max?'–':sg(d)+'점',c!=null?(S.off?'':'약 ')+Math.round(c)+'점':'–'],'지금 1등급이에요. 2차에서 <b>'+(kp>D.max?'만점':kp+'점 이상')+'</b> 받으면 1등급을 지킬 수 있어요.')}
 if(m.raw&&D.meth==='std'){const dmin=Math.min(...S.c1.map(c=>Math.abs(o.x-c)));if(dmin<2.5)gl.insertAdjacentHTML('beforeend','<div class="gs" style="color:var(--red)">내 1차 점수가 등급컷과 '+f1(dmin)+'점 차이로 아주 가까워요. 추정값이라 실제 등급은 한 칸 다를 수 있어요.</div>')}
 $('tzh').textContent=m.raw?'1차 원점수 등급컷':'2차 표준점수';
 let rows='';
@@ -634,17 +634,19 @@ if(G.length>=5){const mt=G.reduce((a,r)=>a+r.T,0)/G.length,mx=G.reduce((a,r)=>a+
 if(stt>0&&sxy>0){const bb=sxy/stt;mu=mx+bb*(50-mt);sg1=10*bb;r2=sxx>0?sxy*sxy/(stt*sxx):null;fit=true}}
 if(!fit)errs.push(k+': 표준점수가 5명 이상 있어야 학년 전체를 추정할 수 있어요. 지금은 입력한 학생만으로 계산했어요.');
 const M1=mu,S1=sg1,M2=ss.m2??M1,S2=ss.s2??S1;
-const c1=[0,1,2,3].map(q=>M1+S1*Pinv(1-CUM[q])),c2=c1.map(c=>M2+(c-M1)*S2/S1);
+const ocs=String((subjSet[k]||{}).cuts||'').split(/[,\s/]+/).map(Number).filter(v=>isFinite(v)&&v>0);const official=ocs.length===4&&ocs.every((v,i)=>!i||v<ocs[i-1]);
+if(String((subjSet[k]||{}).cuts||'').trim()&&!official)errs.push(k+': 실제 등급컷은 1·2·3·4등급 순서로 큰 수부터 4개를 넣어 주세요.');
+const c1=official?ocs:[0,1,2,3].map(q=>M1+S1*Pinv(1-CUM[q])),c2=c1.map(c=>M2+(c-M1)*S2/S1);
 const cnt=[0,0,0,0,0];
 L.forEach(r=>{const R={x:r.x,given:r.t!=null,tie:1,r:null};
 R.T=R.given?(zScale?50+10*r.t:r.t):50+10*(r.x-M1)/S1;
-const zt=(r.x-M1)/S1,top=1-Phi(zt);R.p=top;R.m=Math.max(top*N,.001);R.z=zt;
-R.g=5;for(let q=0;q<4;q++)if(r.x>=c1[q]-1e-9){R.g=q+1;break}
-const nd=kk=>c2[kk]+(w1/w2)*(c1[kk]-r.x);
+const zt=(R.T-50)/10,top=1-Phi(zt);R.p=top;R.m=Math.max(top*N,.001);R.z=zt;
+R.g=5;if(official){for(let q=0;q<4;q++)if(r.x>=c1[q]-1e-9){R.g=q+1;break}}else{for(let q=0;q<4;q++)if(top<=CUM[q]){R.g=q+1;break}}
+const nd=kk=>Math.max(c2[kk],c2[kk]+(w1/w2)*(c1[kk]-r.x));
 R.keep=R.g===5?null:nd(R.g-1);R.up=R.g===1?null:nd(R.g-2);
 if(R.g>1)R.gs=Math.max(0,c1[R.g-2]-r.x);
 cnt[R.g-1]++;res[r.o.id][k]=R});
-stats[k]={n,N,partial:false,std:true,fit,r2,mean,sd,m1:M1,s1:S1,m2:M2,s2:S2,cuts:CUM.map(c=>Math.round(N*c)),c1,cnt,givenN:tv.length,zScale,ties:0};return}
+stats[k]={n,N,partial:false,std:true,official,fit,r2,mean,sd,m1:M1,s1:S1,m2:M2,s2:S2,cuts:CUM.map(c=>Math.round(N*c)),c1,cnt,givenN:tv.length,zScale,ties:0};return}
 const sorted=[...L].sort((a,b)=>b.x-a.x);
 const c1=[0,1,2,3].map(q=>partial?m1+s1*Pinv(1-cuts[q]/N):sorted[Math.min(n,cuts[q])-1].x),c2=c1.map(c=>m2+(c-m1)*s2/s1);
 const need=(z,kk,x)=>meth==='raw'?c2[kk]+(w1/w2)*(c1[kk]-x):m2+s2*(sT*Pinv(1-cuts[kk]/N)-A*s1*z)/(B*s2);
@@ -671,10 +673,11 @@ function renderSubj(){
 const box=$('subjBox');if(!st){box.hidden=true;subjKey='';return}box.hidden=false;
 const key=st.subs.join('|');
 if(key!==subjKey){subjKey=key;
-$('stb').innerHTML=st.subs.map((k,i)=>{const ss=subjSet[k]||{};return'<tr><td class="l"><b>'+esc(k)+'</b></td><td id="sn'+i+'"></td><td id="sm'+i+'"></td><td id="ss'+i+'"></td></tr>'}).join('')}
+$('stb').innerHTML=st.subs.map((k,i)=>{const ss=subjSet[k]||{};return'<tr><td class="l"><b>'+esc(k)+'</b></td><td id="sn'+i+'"></td><td id="sm'+i+'"></td><td id="ss'+i+'"></td><td class="l"><input type="text" inputmode="decimal" data-k="'+esc(k)+'" data-f="cuts" value="'+esc(ss.cuts||'')+'" placeholder="예: 75.4, 53.3, 31, 17" aria-label="'+esc(k)+' 실제 1~4등급컷" style="min-width:160px"></td></tr>'}).join('')}
 st.subs.forEach((k,i)=>{const S=st.stats[k];$('sn'+i).textContent=S.n+'명';$('sm'+i).textContent=f1(S.m1)+(S.std&&S.fit?' *':'');$('ss'+i).textContent=f1(S.s1);
-document.querySelectorAll('#stb input[data-k]').forEach(inp=>{if(inp.dataset.k===k)inp.placeholder=f1(inp.dataset.f==='m2'?S.m1:S.s1)})})}
+})}
 $('stb').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;const k=t.dataset.k;subjSet[k]=subjSet[k]||{};
+if(t.dataset.f==='cuts'){const v=t.value.trim();if(v)subjSet[k].cuts=v;else delete subjSet[k].cuts;save();clearTimeout(tm);tm=setTimeout(compute,300);return}
 const v=t.value.trim();if(v===''||!(Number(v)>0||t.dataset.f==='m2'&&isFinite(Number(v))))delete subjSet[k][t.dataset.f];else subjSet[k][t.dataset.f]=Number(v);
 clearTimeout(tm);tm=setTimeout(compute,200)});
 
@@ -708,10 +711,10 @@ th.innerHTML='<tr>'+idTh+subs.map(s=>'<th>'+esc(s)+'</th>').join('')+'<th>코드
 tb.innerHTML=list.length?list.map(o=>'<tr>'+idTd(o)+subs.map(s=>{const R=res[o.id][s];return R?'<td><span class="chip c'+R.g+'">'+R.g+'</span>'+upTxt(R,MAX)+'</td>':'<td class="dim">–</td>'}).join('')+'<td class="code">'+esc(cd(o.id))+'</td></tr>').join(''):'<tr><td class="empty" colspan="'+(subs.length+3)+'">찾는 학생이 없어요.</td></tr>';
 $('legend').textContent='칸마다 현재 등급과, 한 등급 올리는 데 필요한 2차 점수(괄호는 1차 대비)를 보여 줍니다. 올리기 어려우면 등급 유지 점수가 회색으로 나옵니다.'}
 else{const S=stats[k];
-$('sum').innerHTML='<div>'+esc(k)+' 인원<b>'+S.n+'명</b></div><div>평균<b>'+f1(S.mean)+'점</b></div><div>표준편차<b>'+f1(S.sd)+'</b></div><div>1차 원점수 등급컷'+(S.std?'(추정)':'')+'<b>'+S.c1.map(f1).join(' · ')+'</b></div>';
+$('sum').innerHTML='<div>'+esc(k)+' 인원<b>'+S.n+'명</b></div><div>평균<b>'+f1(S.mean)+'점</b></div><div>표준편차<b>'+f1(S.sd)+'</b></div><div>1차 원점수 등급컷'+(S.official?'(실제)':S.std?'(추정)':'')+'<b>'+S.c1.map(f1).join(' · ')+'</b></div>';
 $('dist').style.display='';
 $('dist').innerHTML=S.cnt.map((c,i)=>c?'<div style="flex:'+c+' 1 0;background:var(--g'+(i+1)+');color:'+(i<2?'#fff':'var(--ink)')+'">'+(i+1)+'등급<span>'+c+'명</span></div>':'').join('');
-$('rankNote').textContent=S.std?(S.fit?'표준점수로 학년 전체 평균 '+f1(S.m1)+'점, 표준편차 '+f1(S.s1)+'을(를) 추정해 등급과 등급컷을 계산했어요'+(S.r2!=null?' (원점수–표준점수 일치도 '+Math.round(S.r2*100)+'%)':'')+'. 정규분포를 가정한 대략값이에요.':'표준점수가 부족해 입력한 학생만으로 계산했어요.'):(S.partial?'수강자 '+S.N+'명 중 '+S.n+'명만 입력돼서 석차는 표준점수로 추정했어요.':'석차는 '+S.n+'명의 원점수로 자동 산출했어요(동점자 같은 석차, 등급은 중간석차'+(S.ties?', 동점자 '+S.ties+'명':'')+').')+' '+(S.givenN?'표준점수는 입력값을 썼어요'+(S.givenN<S.n?'(빈칸 '+(S.n-S.givenN)+'명은 자동 계산)':'')+(S.zScale?', z점수로 보고 50+10z로 바꿨어요.':'.'):'표준점수는 원점수·평균·표준편차로 자동 계산했어요.');
+$('rankNote').textContent=S.official?'입력한 실제 등급컷으로 등급과 2차 목표 점수를 계산했어요. 상위 %는 표준점수로 추정한 값이에요.':S.std?(S.fit?'표준점수로 학년 전체 평균 '+f1(S.m1)+'점, 표준편차 '+f1(S.s1)+'을(를) 추정했어요. 등급은 각 학생의 표준점수로, 등급컷은 학년 평균·표준편차로 계산했어요'+(S.r2!=null?' (원점수–표준점수 일치도 '+Math.round(S.r2*100)+'%)':'')+'. 정규분포를 가정한 대략값이에요.':'표준점수가 부족해 입력한 학생만으로 계산했어요.'):(S.partial?'수강자 '+S.N+'명 중 '+S.n+'명만 입력돼서 석차는 표준점수로 추정했어요.':'석차는 '+S.n+'명의 원점수로 자동 산출했어요(동점자 같은 석차, 등급은 중간석차'+(S.ties?', 동점자 '+S.ties+'명':'')+').')+' '+(S.givenN?'표준점수는 입력값을 썼어요'+(S.givenN<S.n?'(빈칸 '+(S.n-S.givenN)+'명은 자동 계산)':'')+(S.zScale?', z점수로 보고 50+10z로 바꿨어요.':'.'):'표준점수는 원점수·평균·표준편차로 자동 계산했어요.');
 list=list.filter(o=>res[o.id][k]).sort((a,b)=>res[a.id][k].m-res[b.id][k].m||a.id.localeCompare(b.id));
 th.innerHTML='<tr>'+idTh+'<th>원점수</th><th>표준점수</th><th>등급</th><th>상위'+(S.std?'(추정)':'')+'</th><th>유지 2차</th><th>한 등급↑ 2차 (1차 대비)</th><th>코드</th></tr>';
 tb.innerHTML=list.length?list.map(o=>{const R=res[o.id][k];const nd=R.up!=null&&R.up<=MAX?Math.max(0,Math.ceil(R.up)):null;
@@ -756,7 +759,7 @@ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.str
 recs.push({i:id,v:b64(iv),c:b64(new Uint8Array(ct))})}
 recs.sort((a,b)=>a.i<b.i?-1:1);
 const t=new Date(),made=t.getFullYear()+'. '+(t.getMonth()+1)+'. '+t.getDate()+'.';
-const subsPub={};st.subs.forEach(k=>{const s=st.stats[k];subsPub[k]={N:s.N,cuts:s.cuts,c1:s.c1,m1:s.m1,s1:s.s1,m2:s.m2,s2:s.s2}});
+const subsPub={};st.subs.forEach(k=>{const s=st.stats[k];subsPub[k]={off:!!s.official,N:s.N,cuts:s.cuts,c1:s.c1,m1:s.m1,s1:s.s1,m2:s.m2,s2:s.s2}});
 const D={title:$('SUBJ').value.trim()||'지필',idLabel:st.hasId?'학번':'이름',max:st.MAX,w1:st.w1,w2:st.w2,rho:st.rho,meth:st.meth,subs:subsPub,salt,iter:ITER,made,recs};
 const json=JSON.stringify(D).replace(/</g,'\\u003c');
 const body=$('tpl').innerHTML.replace('/*__DATA__*/null',()=>json);
