@@ -201,7 +201,7 @@ details.car summary{color:var(--blue)}
 <button type="button" class="btn" id="codeCsv">입장코드 일괄 내려받기 (CSV)</button>
 <button type="button" class="btn" id="codeCopy">엑셀 붙여넣기용 복사</button>
 <button type="button" class="btn main" id="build">학생 사이트 파일 만들기 (index.html)</button></div>
-<p class="err" id="berr" role="status"></p>
+<p class="tip" id="needData" style="margin-top:10px">위 버튼은 <b>3단계에서 1차 원점수 파일을 먼저 올리면</b> 켜져요. 성적은 이 컴퓨터 브라우저에만 저장되니, 다른 컴퓨터나 처음 접속할 때는 성적 파일을 다시 올려 주세요.</p><p class="err" id="berr" role="status"></p>
 <ol class="steps">
 <li><b>학생 사이트 파일 만들기</b>로 받은 <b>index.html</b>을 GitHub 저장소에 올려 기존 파일을 덮어씁니다(이름은 꼭 index.html).</li>
 <li>1~2분 뒤 사이트를 새로고침하면 학생들이 학번과 입장코드로 조회할 수 있어요.</li>
@@ -381,7 +381,7 @@ if(!inited){inited=true;bindAdmin()}renderAdmin()}
 function checkCuts(){const bad=subsA().filter(s=>!s.c1||!s.c2).map(s=>s.full);$('cutErr').textContent=bad.length?bad.join(', ')+': 등급컷은 1·2·3·4등급 순서로 큰 수부터 4개를 적어 주세요.':'';return!bad.length}
 function rowsOK(){return A.rows.length>0}
 function renderAdmin(){checkCuts();const S=subsA(),has=rowsOK();$('sumBox').hidden=!has;['codeCsv','codeCopy','build'].forEach(i=>$(i).disabled=!has);
-if(!has){$('cls').innerHTML='';$('cls').hidden=true;return}
+$('needData').hidden=has;if(!has){$('cls').innerHTML='';$('cls').hidden=true;return}
 const cls=[...new Set(A.rows.map(r=>r.cls).filter(Boolean))].sort((a,b)=>(Number(a)-Number(b))||a.localeCompare(b));
 const cv=$('cls').value;$('cls').innerHTML='<option value="">전체 반</option>'+cls.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'반</option>').join('');$('cls').value=cls.includes(cv)?cv:'';$('cls').hidden=!cls.length;
 const used=S.filter(s=>A.rows.some(r=>r.s[s.k]!=null));
